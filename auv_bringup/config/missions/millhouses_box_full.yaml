@@ -1,0 +1,22 @@
+# ONLY IF THE MIDDLE OF THE LAKE IS CLEAR: 15 m x 30 m box. Its east leg passes through the spot where the satellite image shows an object.
+# Millhouses Park boating lake, Sheffield. Surface run (depth_m: 0.0).
+# Geofence is east/north metres from the FIRST GPS FIX, so start the stack
+# with the vehicle at the drop point (53.341629, -1.501695).
+mission:
+  frame: global
+  waypoints:        # [latitude, longitude]
+    - [53.341567, -1.501759]
+    - [53.341495, -1.501568]
+    - [53.341266, -1.501807]
+    - [53.341338, -1.501998]
+    - [53.341567, -1.501759]
+  acceptance_radius_m: 4.0
+  mission_timeout_s: 420.0
+  geofence:
+    east_min: -35.0
+    east_max: 23.0
+    north_min: -54.0
+    north_max: 8.0
+  cruise_thrust: 0.25
+  lookahead_m: 5.0
+  depth_m: 0.0
