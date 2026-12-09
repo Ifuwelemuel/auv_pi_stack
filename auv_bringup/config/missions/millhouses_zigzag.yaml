@@ -1,0 +1,22 @@
+# Test 2: four 9 m legs, turning about 80 degrees each time, down the west side.
+# Millhouses Park boating lake, Sheffield. Surface run (depth_m: 0.0).
+# Geofence is east/north metres from the FIRST GPS FIX, so start the stack
+# with the vehicle at the drop point (53.341629, -1.501695).
+mission:
+  frame: global
+  waypoints:        # [latitude, longitude]
+    - [53.341564, -1.501779]
+    - [53.341482, -1.501759]
+    - [53.341457, -1.501891]
+    - [53.341375, -1.501870]
+    - [53.341350, -1.502003]
+  acceptance_radius_m: 3.0
+  mission_timeout_s: 300.0
+  geofence:
+    east_min: -35.0
+    east_max: 23.0
+    north_min: -54.0
+    north_max: 8.0
+  cruise_thrust: 0.25
+  lookahead_m: 4.0
+  depth_m: 0.0

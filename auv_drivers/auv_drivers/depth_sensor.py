@@ -11,6 +11,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import FluidPressure
 from std_msgs.msg import Float32
 from std_srvs.srv import Trigger
+import time
 
 from auv_drivers import ms5837
 
@@ -30,7 +31,17 @@ class DepthSensor(Node):
         self._max_fail = p('max_failures')
 
         self._sensor = ms5837.MS5837_02BA(bus=p('i2c_bus'))
-        if not self._sensor.init():
+        # One bad moment on the I2C bus must not kill the node: try 5 times.
+        started = False
+        for attempt in range(1, 6):
+            try:
+                if self._sensor.init():
+                    started = True
+                    break
+            except OSError as e:
+                self.get_logger().warn(f'Bar02 did not answer (try {attempt} of 5): {e}')
+            time.sleep(0.5)
+        if not started:
             raise RuntimeError('Bar02 init failed — i2cdetect -y 1 should show 0x76.')
 
         self._surface_pa = None
