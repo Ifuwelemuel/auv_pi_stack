@@ -395,6 +395,53 @@ no gamepad is connected (the usual case once submerged) the watchdog also
 latches the e-stop. Aborts (geofence, timeout, GPS lost) request the e-stop
 immediately.
 
+### Running a mission at the water (Millhouses Park)
+
+Surface test missions for the Millhouses Park boating lake, in the order to
+run them:
+
+| Mission | Route |
+|---|---|
+| `millhouses_line` | One straight 28 m leg down the west side |
+| `millhouses_zigzag` | Four 9 m legs with a turn at each |
+| `millhouses_box` | 16 m x 7 m box at the north end |
+| `millhouses_box_full` | 15 m x 30 m box. Only if the middle of the lake is clear |
+
+**Terminal 1 (Pi, over SSH).** Start the stack inside tmux, so it keeps
+running if the SSH session drops. Have the vehicle at the drop point with
+the buoy seeing the sky: the geofence is measured from the first GPS fix.
+
+```bash
+tmux new -s auv
+source ~/auv_ws/install/setup.bash
+ros2 launch auv_bringup vehicle.launch.py mission:=millhouses_line record:=true
+```
+
+Wait for `Navigator up` and `Origin fixed at ...` (the GPS has a fix).
+
+**Terminal 2 (Pi, over SSH).** Start the mission, clear the e-stop straight
+after (it is only allowed while the mission's heartbeat is live), then watch:
+
+```bash
+source ~/auv_ws/install/setup.bash
+ros2 service call /navigator/start std_srvs/srv/Trigger
+ros2 service call /safety_supervisor/clear_estop std_srvs/srv/Trigger
+ros2 topic echo /navigator/status
+```
+
+`/navigator/status` shows the waypoint, distance to it and cross-track
+error, then `COMPLETE` or `ABORTED: <reason>`. Either way the thrusters stop
+and the e-stop latches.
+
+- **Stop it early:** `ros2 service call /navigator/stop std_srvs/srv/Trigger`
+- **Run the same mission again:** repeat the two service calls in Terminal 2.
+- **Run a different mission:** in Terminal 1 press Ctrl-c, then launch again
+  with the new `mission:=` name.
+- **Get back to Terminal 1 after reconnecting:** `tmux attach -t auv`
+  (leave it running with Ctrl-b then `d`).
+
+The bag from `record:=true` is saved in `~/auv_bags/` on the Pi.
+
 ---
 
 ## Safety behaviour
