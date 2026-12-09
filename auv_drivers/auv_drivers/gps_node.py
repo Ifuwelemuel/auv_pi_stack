@@ -1,4 +1,4 @@
-    """GPS node. Receiver on the surface buoy, serial line down the tether to
+"""GPS node. Receiver on the surface buoy, serial line down the tether to
 the Pi in the vehicle (D2). Runs on the vehicle Pi.
 
 Publishes

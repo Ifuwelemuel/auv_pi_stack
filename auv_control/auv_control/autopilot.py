@@ -77,11 +77,11 @@ class Autopilot(Node):
         self.create_subscription(Float32, '/depth', self._on_depth, 10)
         self.create_subscription(Float32, '/autopilot/heading_setpoint', self._on_heading_sp, 10)
         self.create_subscription(Float32, '/autopilot/depth_setpoint', self._on_depth_sp, 10)
-        self.create_subscription(Float32, '/autopilot/speed_setpoint', self._on_speed_sp, 10)
+        self.create_subscription(Float32, '/autopilot/surge_setpoint', self._on_surge_sp, 10)
 
         self._pub = self.create_publisher(ActuatorCommand,'/cmd/autonomy', COMMAND)
         self.create_timer(self._dt,self._on_timer)
-        self.get_logger().info().info(f'Autopilot up, IMU on {p("imu_topic")}. '
+        self.get_logger().info(f'Autopilot up, IMU on {p("imu_topic")}. '
                                f'Idle until a setpoint arrives.')
 
 
@@ -92,8 +92,8 @@ class Autopilot(Node):
     def _on_depth_sp(self, msg):
         self._on_setpoint('depth', msg.data)
 
-    def _on_speed_sp(self, msg):
-        self._on_setpoint('speed', msg.data)
+    def _on_surge_sp(self, msg):
+        self._on_setpoint('surge', msg.data)
 
 
     #---inputs
@@ -128,7 +128,9 @@ class Autopilot(Node):
         if name == 'heading':
             value = wrap(value)
         elif name == 'depth':
-            value = max(-1.0, min(1.0,value))
+            value = max(0.0, min(self._max_depth, value))
+        elif name == 'surge':
+            value = max(-1.0, min(1.0, value))
         old = self._sp[name]
         if old is not None:
             jump = abs(wrap(value - old[0])) if name == 'heading' else abs(value - old[0])
@@ -138,7 +140,7 @@ class Autopilot(Node):
                 self._dpid.reset()
         self._sp[name] = (value, self._now())
 
-    def _freah_sp(self,name):
+    def _fresh_sp(self,name):
         sp = self._sp[name]
 
         if sp is None:
