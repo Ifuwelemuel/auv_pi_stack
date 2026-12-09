@@ -8,7 +8,7 @@ Service
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msg.msg import FluidPressure
+from sensor_msgs.msg import FluidPressure
 from std_msgs.msg import Float32
 from std_srvs.srv import Trigger
 
@@ -29,7 +29,7 @@ class DepthSensor(Node):
         self._density = p('fluid_density')
         self._max_fail = p('max_failures')
 
-        self._sensor = ms5837.MS5837_02BA(bus=p('12c_bus'))
+        self._sensor = ms5837.MS5837_02BA(bus=p('i2c_bus'))
         if not self._sensor.init():
             raise RuntimeError('Bar02 init failed — i2cdetect -y 1 should show 0x76.')
 

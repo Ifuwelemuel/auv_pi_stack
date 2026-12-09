@@ -52,7 +52,7 @@ class Navigator(Node):
         self._pub['depth'] = self.create_publisher(Float32, '/autopilot/depth_setpoint', 10)
 
         self._hb_pub = self.create_publisher(Header, '/heartbeat', COMMAND)
-        self._estop_pub = self.create_publisher(Bool, 'estop_request', COMMAND)
+        self._estop_pub = self.create_publisher(Bool, '/estop_request', COMMAND)
         self._pos_pub = self.create_publisher(PointStamped, '/navigator/position', 10)
         self._origin_pub = self.create_publisher(NavSatFix, '/navigator/origin', LATCHED)
         self._status_pub = self.create_publisher(String, '/navigator/status', 10)
@@ -80,7 +80,7 @@ class Navigator(Node):
             origin = NavSatFix()
             origin.header.stamp = self.get_clock().now().to_msg()
             origin.header.frame_id = 'map'
-            origin.latitude, origin.longitude = msg.lattitude, msg.longitude
+            origin.latitude, origin.longitude = msg.latitude, msg.longitude
             self._origin_pub.publish(origin)
 
             # set up waypoint
@@ -142,7 +142,7 @@ class Navigator(Node):
 
 
     def _on_timer(self):
-        if self._status != RUNNING:
+        if self._state != RUNNING:
             return
         age = self._fix_age()
         if age > self._fix_timeout:
@@ -176,6 +176,7 @@ class Navigator(Node):
         self._hb_pub.publish(Header(stamp=self.get_clock().now().to_msg(),
                                     frame_id='navigator'))
 
+        self._pub['heading'].publish(Float32(data=float(bearing)))
         self._pub['surge'].publish(Float32(data=self._m['cruise']))
 
         if self._m['depth'] > 0.0:
