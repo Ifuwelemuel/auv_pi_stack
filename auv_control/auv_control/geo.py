@@ -37,3 +37,44 @@ class LocalFrame:
         lat = self._lat0 + north_m / R_EARTH
         lon = self._lon0 + east_m / (R_EARTH * self._coslat0)
         return math.degrees(lat), math.degrees(lon)
+
+
+def point_in_polygon(point, corners):
+    """True if point (east, north) is inside the polygon.
+
+    corners is a list of (east, north) going round the shape in order.
+    Method: count how many edges a line drawn east from the point crosses.
+    An odd count means the point is inside.
+    """
+    x, y = point
+    inside = False
+    count = len(corners)
+    for i in range(count):
+        x1, y1 = corners[i]
+        x2, y2 = corners[(i + 1) % count]
+        crosses_height = (y1 > y) != (y2 > y)
+        if crosses_height:
+            x_at_height = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x < x_at_height:
+                inside = not inside
+    return inside
+
+
+def distance_to_polygon(point, corners):
+    """Distance in metres from point to the nearest edge of the polygon."""
+    x, y = point
+    best = math.inf
+    count = len(corners)
+    for i in range(count):
+        x1, y1 = corners[i]
+        x2, y2 = corners[(i + 1) % count]
+        dx, dy = x2 - x1, y2 - y1
+        length_sq = dx * dx + dy * dy
+        if length_sq < 1e-12:
+            along = 0.0
+        else:
+            along = ((x - x1) * dx + (y - y1) * dy) / length_sq
+            along = max(0.0, min(1.0, along))      # stay on the edge itself
+        nearest_x, nearest_y = x1 + along * dx, y1 + along * dy
+        best = min(best, math.hypot(x - nearest_x, y - nearest_y))
+    return best

@@ -9,7 +9,7 @@ from sensor_msgs.msg import NavSatFix, NavSatStatus
 from std_msgs.msg import Bool, Float32, Header, String
 from std_srvs.srv import Trigger
 
-from auv_control.geo import LocalFrame
+from auv_control.geo import LocalFrame, distance_to_polygon, point_in_polygon
 from auv_control.los import los_bearing
 from auv_control.mission import load_mission
 from auv_control.qos import COMMAND, LATCHED
@@ -35,6 +35,7 @@ class Navigator(Node):
 
         self._frame = None
         self._wps = None              # local (east, north) once the frame exists
+        self._fence_local = None      # lake-shaped fence in local metres, if the mission has one
         self._pos = None
         self._fix_t = None
         self._state = IDLE
@@ -94,9 +95,23 @@ class Navigator(Node):
                     x, y = self._frame. to_local(lat,lon)
                     self._wps.append((x,y))
 
+            # set up the geofence, if it is given as corners on the ground
+            if self._m['fence_corners'] is not None:
+                self._fence_local = []
+                for corner in self._m['fence_corners']:
+                    lat, lon = corner
+                    x, y = self._frame.to_local(lat, lon)
+                    self._fence_local.append((x, y))
+
             self.get_logger().info(
                 f'Origin fixed at {msg.latitude:.6f}, {msg.longitude:.6f}. '
                 f'First waypoint at E {self._wps[0][0]:.1f} N {self._wps[0][1]:.1f}.')
+            if self._fence_local is not None:
+                start = self._frame.to_local(msg.latitude, msg.longitude)
+                self.get_logger().info(
+                    f"Geofence: {len(self._fence_local)} corners fixed to the ground, "
+                    f"margin {self._m['fence_margin']} m. "
+                    f"Start point is {'INSIDE' if self._inside_fence(start[0], start[1]) else 'OUTSIDE'} it.")
         self._pos = self._frame.to_local(msg.latitude, msg.longitude)
         self._fix_t = self._now()
 
@@ -141,6 +156,17 @@ class Navigator(Node):
         self._status_pub.publish(String(data=text))
 
 
+    def _inside_fence(self, e, n):
+        """True while position (east, north) is allowed by the geofence."""
+        if self._fence_local is None:
+            # box measured from the first GPS fix
+            emin, emax, nmin, nmax = self._m['fence']
+            return emin <= e <= emax and nmin <= n <= nmax
+        # shape fixed to the ground: inside it, or within the margin outside it
+        if point_in_polygon((e, n), self._fence_local):
+            return True
+        return distance_to_polygon((e, n), self._fence_local) <= self._m['fence_margin']
+
     def _on_timer(self):
         if self._state != RUNNING:
             return
@@ -149,8 +175,7 @@ class Navigator(Node):
             return self._abort(f'GPS fix stale ({age:.1f} s)')
 
         e, n = self._pos
-        emin, emax, nmin, nmax = self._m['fence']
-        if not (emin <= e <= emax and nmin <= n <= nmax):
+        if not self._inside_fence(e, n):
             return self._abort(f'geofence violation at E {e:.1f} N {n:.1f}')
         elapsed = (self._now() - self._t0).nanoseconds * 1e-9
         if elapsed > self._m['timeout']:
