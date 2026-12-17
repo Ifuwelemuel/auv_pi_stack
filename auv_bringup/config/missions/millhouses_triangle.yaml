@@ -1,0 +1,23 @@
+# Triangle at the north end of the lake: out along the north bank, across,
+# and back to the first corner. About 50 m. Surface run (depth_m: 0.0).
+# Millhouses Park boating lake, Sheffield.
+# The geofence is the lake itself, so the start point does not matter.
+mission:
+  frame: global
+  waypoints:        # [latitude, longitude]
+    - [53.341590, -1.501759]
+    - [53.341498, -1.501521]
+    - [53.341476, -1.501829]
+    - [53.341590, -1.501759]
+  acceptance_radius_m: 3.0
+  mission_timeout_s: 420.0
+  geofence:
+    corners:          # [latitude, longitude], going round the lake
+      - [53.341656, -1.501794]
+      - [53.341439, -1.501223]
+      - [53.341106, -1.501589]
+      - [53.341319, -1.502145]
+    margin_m: 12.0    # allowed this far outside the corners (GPS and map error)
+  cruise_thrust: 0.4
+  lookahead_m: 4.0
+  depth_m: 0.0
