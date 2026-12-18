@@ -54,7 +54,7 @@ thruster_driver:
     yaw_channel: 0
     yaw_stop_us: 1500
     yaw_span_us: 400
-    yaw_sign: 1
+    yaw_sign: -1
     yaw_bidirectional: true
 
 depth_sensor:

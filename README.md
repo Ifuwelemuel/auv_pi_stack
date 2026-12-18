@@ -402,10 +402,11 @@ run them:
 
 | Mission | Route |
 |---|---|
-| `millhouses_line` | One straight 28 m leg down the west side |
+| `millhouses_line` | Straight line down the west side in two legs, about 28 m |
 | `millhouses_zigzag` | Four 9 m legs with a turn at each |
 | `millhouses_box` | 16 m x 7 m box at the north end |
 | `millhouses_box_full` | 15 m x 30 m box. Only if the middle of the lake is clear |
+| `millhouses_triangle` | Triangle at the north end, about 50 m, back to the first corner |
 
 **Terminal 1 (Pi, over SSH).** Start the stack inside tmux, so it keeps
 running if the SSH session drops. Have the vehicle at the drop point with
