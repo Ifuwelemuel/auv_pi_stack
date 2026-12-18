@@ -23,6 +23,7 @@ setup(
         'console_scripts': [
             'thruster_driver = auv_drivers.thruster_driver:main',
             'depth_sensor = auv_drivers.depth_sensor:main',
+            'depth_mavros = auv_drivers.depth_mavros:main',
             'gps_node = auv_drivers.gps_node:main',
         ],
     },

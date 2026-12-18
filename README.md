@@ -85,6 +85,13 @@ tests; what was learned there is kept in [`docs/DECISIONS.md`](docs/DECISIONS.md
 
 ESC signal and ground only on the AUX rail; leave its **+** pin unconnected.
 **The Pixhawk must not be connected to the Pi's I²C bus (pins 3/5)** (D3).
+**Bar02 on the Pixhawk instead (used with the Jetson).** Plug it into the
+Pixhawk's I²C port (5 V, SCL green, SDA white, GND black) and set in QGC:
+`BARO_PROBE_EXT` = 512 (MS5837), `BARO_EXT_BUS` = the bus it is found on, and
+`SR2_RAW_SENS` = 10 so the pressure arrives 10 times a second. QGC's MAVLink
+Inspector then shows `SCALED_PRESSURE2`. Launch with `depth_source:=pixhawk`
+(the default); `depth_source:=i2c` is for a sensor on the computer's own pins.
+
 Power the Bar02 from the Pi's **3.3 V** pin, not 5 V: its pull-ups go to its
 supply, and the Pi's I²C pins are 3.3 V only.
 
@@ -118,6 +125,7 @@ stops every ESC by itself if the driver's stream stops (D18).
 |---|---|---|
 | `thruster_driver` | auv_drivers | `/cmd/actuators` → per-ESC pulse widths → Pixhawk AUX1-3 as RC overrides (or PCA9685). Checks the Pixhawk failsafe before starting; stops all ESCs on e-stop, on mixer silence, at boot and at exit |
 | `depth_sensor` | auv_drivers | Bar02 → `/depth` (m, +down, only after tare), `/pressure` |
+| `depth_mavros` | auv_drivers | Same outputs, for a Bar02 on the **Pixhawk's** I²C port (read from `SCALED_PRESSURE2` through mavros). Runs under the name `depth_sensor`. Chosen with `depth_source:=pixhawk` (the default); `depth_source:=i2c` uses the direct driver |
 | `gps_node` | auv_drivers | Off by default. Only if the GPS is wired to the Pi (USB adapter): NMEA → `/gps/fix` |
 | `safety_supervisor` | auv_control | E-stop latch, heartbeat watchdog, `clear_estop` service |
 | `actuator_mixer` | auv_control | Chooses safe / teleop / autonomy, clamps, publishes at 20 Hz |

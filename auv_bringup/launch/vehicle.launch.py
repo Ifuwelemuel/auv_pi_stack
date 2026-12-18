@@ -107,7 +107,18 @@ def _setup(context):
         actions.append(Node(package='joy', executable='joy_node', name='joy_node',
                             output='screen', parameters=[{'autorepeat_rate': 20.0}]))
     if arg('depth'):
-        actions.append(node('auv_drivers', 'depth_sensor'))
+        source = LaunchConfiguration('depth_source').perform(context).lower()
+        if source == 'pixhawk':
+            # Bar02 on the Pixhawk's I2C port. Same node name as the direct
+            # driver, so /depth_sensor/tare and the parameters stay the same.
+            actions.append(Node(package='auv_drivers', executable='depth_mavros',
+                                name='depth_sensor', output='screen',
+                                parameters=params))
+        elif source == 'i2c':
+            actions.append(node('auv_drivers', 'depth_sensor'))
+        else:
+            raise RuntimeError(f"\n\ndepth_source:={source} unknown. "
+                               f"Use pixhawk or i2c.\n")
     if arg('gps'):
         actions.append(node('auv_drivers', 'gps_node'))
     if arg('mavros'):
@@ -136,6 +147,8 @@ def generate_launch_description():
     args = [
         ('config', 'three_thruster', 'hardware: three_thruster | torpedo (1 thruster + 4 fins)'),
         ('depth', 'true', 'Bar02 depth sensor'),
+        ('depth_source', 'pixhawk', 'where the Bar02 is wired: pixhawk (its I2C port, '
+                                    'read through mavros) or i2c (this computer\'s own pins)'),
         ('gps', 'false', 'gps_node on the Pi UART (only if the buoy GPS is wired to '
                          'the Pi instead of the Pixhawk)'),
         ('mavros', 'true', 'Pixhawk bridge: IMU, compass, GPS, and the thruster outputs'),
