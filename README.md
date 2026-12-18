@@ -61,13 +61,13 @@ tests; what was learned there is kept in [`docs/DECISIONS.md`](docs/DECISIONS.md
 │   the GPS 4-5 port)                    │ TELEM2 ◀──UART /dev/serial0──▶ RASPBERRY PI 4  │
 │                                        │ AUX1     AUX2     AUX3            │   ▲        │
 │                                        ▼          ▼        ▼               │   │ WiFi   │
-│                                   T200+ESC   forward-   T200+ESC          │  (surfaced │
-│                                     YAW      only ESC     SURGE           │   only) ──▶ laptop
-│                                              PITCH                        │            │
+│                                   T200+ESC   T200+ESC   generic+ESC       │  (surfaced │
+│                                    SURGE       YAW        PITCH           │   only) ──▶ laptop
+│                                                                           │            │
 │                         I²C bus 1 (pins 3/5), Pi is the ONLY master ──────┘            │
 │                              ▼                                                          │
-│                        PCA9685 (0x40) ──pass-through──▶ Bar02 depth (0x76)              │
-│                        (PWM outputs unused: fallback only)                              │
+│                        Bar02 depth (0x76), wired straight to the Pi header              │
+│                        (PCA9685 at 0x40 only when fitted for the torpedo fins)          │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -77,14 +77,16 @@ tests; what was learned there is kept in [`docs/DECISIONS.md`](docs/DECISIONS.md
 | Pixhawk 2.4.8, ArduSub 4.7 | Pi UART `/dev/serial0` ↔ TELEM2, 921600 baud | IMU, compass, GPS via mavros; **thruster PWM** on AUX1-3 through `pixhawk/auv_watchdog.lua` (D18). No control runs on it (D9) |
 | u-blox M8N on the buoy | Pixhawk GPS port, down the tether | Position (of the buoy) |
 | M8N compass in the hull | Pixhawk I²C, powered from the GPS 4-5 port | Heading |
-| Bar02 | PCA9685 pass-through I²C → Pi bus 1 | Depth |
-| PCA9685 | Pi I²C bus 1 | Bar02's I²C pass-through; ch0-3 drive the four fin servos in the torpedo configuration |
-| Lateral T200 + Basic ESC | Pixhawk **AUX1** (SERVO9) | Yaw, bidirectional |
-| Generic thruster + ESC | Pixhawk **AUX2** (SERVO10) | Pitch, bidirectional (1100/1500/1900 µs) |
-| Stern T200 + Basic ESC | Pixhawk **AUX3** (SERVO11) | Surge, bidirectional |
+| Bar02 | Pi header, I²C bus 1: red → pin 1 (3.3 V), white SDA → pin 3, green SCL → pin 5, black → pin 6 (GND) | Depth |
+| PCA9685 (not fitted in three_thruster) | Pi I²C bus 1, same pins 3/5, when fitted | ch0-3 drive the four fin servos in the torpedo configuration |
+| Stern T200 + Basic ESC | Pixhawk **AUX1** (SERVO9) | Surge, bidirectional |
+| Lateral T200 + Basic ESC | Pixhawk **AUX2** (SERVO10) | Yaw, bidirectional |
+| Generic thruster + ESC | Pixhawk **AUX3** (SERVO11) | Pitch, bidirectional (1100/1500/1900 µs) |
 
 ESC signal and ground only on the AUX rail; leave its **+** pin unconnected.
-**The Pixhawk must not be connected to the PCA9685's SDA/SCL** (D3).
+**The Pixhawk must not be connected to the Pi's I²C bus (pins 3/5)** (D3).
+Power the Bar02 from the Pi's **3.3 V** pin, not 5 V: its pull-ups go to its
+supply, and the Pi's I²C pins are 3.3 V only.
 
 The vehicle is trimmed **positively buoyant**. There is no ballast; floating
 up when stopped is the fail-safe (D1).
@@ -221,9 +223,9 @@ script creates its own parameters (refresh the list in QGC):
 
 | Parameter | Value | |
 |---|---|---|
-| `AUVW_STOP1` | `1500` | yaw T200 stop, = `yaw_stop_us` |
-| `AUVW_STOP2` | `1500` | pitch ESC stop, = `pitch_stop_us` |
-| `AUVW_STOP3` | `1500` | surge T200 stop, = `surge_stop_us` |
+| `AUVW_STOP1` | `1500` | surge T200 stop, = `surge_stop_us` |
+| `AUVW_STOP2` | `1500` | yaw T200 stop, = `yaw_stop_us` |
+| `AUVW_STOP3` | `1500` | pitch ESC stop, = `pitch_stop_us` |
 | `AUVW_TMO_MS` | `300` | Pi silence before the Pixhawk stops the ESCs |
 | `AUVW_TOG_RC` | `16` | = `toggle_rc` |
 | `AUVW_ENABLE` | `1` | `0` = ignore the Pi and hold every ESC at stop |
@@ -254,7 +256,8 @@ colcon test --packages-select auv_control auv_drivers && colcon test-result --ve
 
 Do these in order the first time, and again after any hardware change.
 
-1. **I²C:** `scripts/i2c_check.sh` → `0x40` and `0x76` present, nothing odd.
+1. **I²C:** `scripts/i2c_check.sh` → `0x76` present, nothing odd (`0x40` too
+   only if the PCA9685 is fitted).
 2. **Depth:** `python3 scripts/bar02_test.py` → sensible pressure (~1000 mbar in air).
 3. **Pixhawk link:** `ros2 run mavros mavros_node --ros-args --params-file
    $(ros2 pkg prefix auv_bringup)/share/auv_bringup/config/mavros.yaml -p
@@ -301,6 +304,10 @@ stopped, ESC powered after the script starts.
 ```bash
 ros2 launch auv_bringup vehicle.launch.py config:=torpedo depth:=false local_joy:=true
 ```
+
+This configuration needs the PCA9685 fitted on the Pi's I²C bus (pins 3/5,
+alongside the Bar02). Without it the thruster driver stops at start-up with
+`PCA9685 failed to configure`.
 
 `config:=torpedo` loads `config/torpedo.yaml` on top of the usual files. The
 rest of the stack is unchanged: teleop and the autopilot still send

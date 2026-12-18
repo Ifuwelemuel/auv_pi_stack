@@ -29,7 +29,14 @@ does not come back. `gps_node` stays for a GPS wired to the Pi instead
 metres of tether; for long tethers use RS-485 transceivers.
 
 ### D3 — I²C: the Pi is the only master
-Pi bus 1 → PCA9685 (0x40) → Bar02 (0x76, on the PCA's pass-through header).
+*Revised 13 Dec 2026: the Bar02 is wired straight to the Pi.*
+
+Pi bus 1 (header pins 3/5) → Bar02 (0x76), powered from the Pi's 3.3 V pin.
+The PCA9685 (0x40) is no longer in the hull for the three_thruster
+configuration; it goes back on the same bus only for the torpedo fins (D19)
+or the `output: pca9685` fallback. The Bar02 used to hang off the PCA's
+pass-through header, where intermittent `Errno 121` read failures were
+seen (9 Dec 2026); the board did nothing else in this configuration.
 The Pixhawk must **not** be on this bus. Two masters on one bus show up as
 `Errno 121`, frozen PWM outputs and an ESC holding its last pulse.
 `scripts/i2c_check.sh` checks the bus.
@@ -213,8 +220,8 @@ not follow its commands.
 stops, with or without the Pi. ESCs arm whenever their battery is switched
 on after the Pixhawk has booted.
 
-**Kept:** the PCA9685 output (`output: pca9685`) as a fallback, and the
-board itself as the Bar02's I²C pass-through.
+**Kept:** the PCA9685 output (`output: pca9685`) as a fallback in the code.
+The board is no longer the Bar02's I²C pass-through (D3, 13 Dec 2026).
 
 **Tested:** `pixhawk/test_auv_watchdog.lua` runs the real script against a
 model of the ArduSub behaviour above (34 checks). The software-in-the-loop sim
