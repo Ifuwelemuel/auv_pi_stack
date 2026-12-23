@@ -165,7 +165,7 @@ auv_ws/src/auv_pi_stack/
 │                       (overlay for config:=torpedo), mavros.yaml, missions/
 ├── pixhawk/            auv_watchdog.lua (goes on the Pixhawk SD card) + its off-board test
 ├── scripts/            esc_calibrate.py (any PCA9685 channel: fins too), aux_jog.py (one Pixhawk
-│                       AUX by hand), bar02_test.py, i2c_check.sh, kill_stack.sh, 99-auv.rules
+│                       AUX by hand), key_drive.py (drive from the keyboard, no gamepad), bar02_test.py, i2c_check.sh, kill_stack.sh, 99-auv.rules
 └── docs/
     ├── DECISIONS.md    why things are the way they are
     └── media/          CAD renders, build photos and the CAD walkthrough video
