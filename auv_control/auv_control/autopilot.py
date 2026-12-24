@@ -22,6 +22,7 @@ from std_msgs.msg import Float32
 from auv_interfaces.msg import ActuatorCommand
 from auv_control.geo import wrap, yaw_from_quat
 from auv_control.pid import Pid
+from auv_control.pitch_hold import angle_setpoint, pitch_from_quat, pitch_thrust
 from auv_control.qos import COMMAND
 
 
@@ -42,6 +43,8 @@ class Autopilot(Node):
             'depth_i_limit': 0.3, 'depth_reset_threshold_m': 0.2,
             'depth_out_min': 0.0, 'depth_out_max': 1.0,
             'depth_rate_alpha': 0.3, 'max_depth_m': 2.0,
+            # Nose-angle limit for the depth loop. 0.0 = off (old behaviour).
+            'pitch_limit_rad': 0.0, 'pitch_kp': 1.5, 'pitch_kd': 0.3,
         }
         for k, v in params.items():
             self.declare_parameter(k, v)
@@ -55,6 +58,9 @@ class Autopilot(Node):
         self._alpha = p('depth_rate_alpha')
         self._h_reset = p('heading_reset_threshold_rad')
         self._d_reset = p('depth_reset_threshold_m')
+        self._pitch_limit = p('pitch_limit_rad')
+        self._pitch_kp, self._pitch_kd = p('pitch_kp'), p('pitch_kd')
+        self._d_min, self._d_max = p('depth_out_min'), p('depth_out_max')
 
         self._hpid = Pid(p('heading_kp'), p('heading_ki'), p('heading_kd'),
                          p('heading_i_limit'), -1.0, 1.0)
@@ -64,6 +70,7 @@ class Autopilot(Node):
 
         # latest measurements, each (value, time)
         self._yaw = self._yaw_rate = None
+        self._pitch = self._pitch_rate = None
         self._imu_t = None
         self._depth = None
         self._depth_t = None
@@ -112,6 +119,8 @@ class Autopilot(Node):
         q = msg.orientation
         self._yaw = yaw_from_quat(q.x, q.y, q.z, q.w)
         self._yaw_rate = msg.angular_velocity.z
+        self._pitch = pitch_from_quat(q.x, q.y, q.z, q.w)
+        self._pitch_rate = msg.angular_velocity.y
         self._imu_t = self._now()
 
     def _on_depth(self,msg):
@@ -200,7 +209,19 @@ class Autopilot(Node):
         self._set_loop('depth', d_ok, self._dpid)
         if d_ok:
             err = d_sp - self._depth                     # + = too shallow = dive
-            cmd.thrust_pitch = self._dpid.update(err, -self._depth_rate, self._dt)
+            depth_out = self._dpid.update(err, -self._depth_rate, self._dt)
+            if self._pitch_limit <= 0.0:
+                cmd.thrust_pitch = depth_out             # no angle limit
+            elif self._age(self._imu_t) > self._imu_to:
+                cmd.thrust_pitch = 0.0                   # no tilt reading: do not push
+                self.get_logger().warn('IMU stale — pitch thrust held at zero.',
+                                       throttle_duration_sec=2.0)
+            else:
+                angle_sp = angle_setpoint(depth_out, self._d_min, self._d_max,
+                                          self._pitch_limit)
+                cmd.thrust_pitch = pitch_thrust(
+                    angle_sp, self._pitch, self._pitch_rate,
+                    self._pitch_kp, self._pitch_kd, self._d_min, self._d_max)
 
         self._pub.publish(cmd)
 
