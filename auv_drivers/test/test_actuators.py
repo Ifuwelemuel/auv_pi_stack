@@ -65,7 +65,9 @@ def test_same_number_on_different_stages_is_fine():
     ('fin_top', dict(stage='arduino'), 'fin_top_stage'),
     ('fin_top', dict(channel=16), 'fin_top_channel'),
     ('fin_top', dict(channel=1), 'share a channel'),
-    ('surge', dict(aux=4), 'surge_aux'),
+    ('surge', dict(aux=5), 'surge_aux'),
+    ('surge', dict(gain=0.0), 'surge_gain'),
+    ('surge', dict(gain=1.5), 'surge_gain'),
     ('fin_top', dict(center_us=1900), 'center_us'),
     ('fin_top', dict(failsafe_us=1100), 'failsafe_us'),
     ('surge', dict(kind='servo', center_us=1500, min_us=1100, max_us=1900,
@@ -81,3 +83,34 @@ def test_validate_rejects(name, change, msg):
 def test_each_output_checked_on_its_own_stage():
     # a Pixhawk output needs no PCA channel, a PCA output needs no AUX
     validate({'surge': esc(channel=-1), 'fin_top': fin(aux=0)})
+
+
+# four thrusters: the rear depth thruster follows the same command as the front
+FOUR = {'surge': esc(aux=1), 'pitch': esc(aux=2, input='pitch'), 'yaw': esc(aux=3, input='yaw'),
+        'pitch_rear': esc(aux=4, input='pitch', gain=0.8)}
+
+
+def test_four_thruster_valid():
+    validate(FOUR)
+
+
+def test_rear_depth_thruster_follows_pitch_scaled_by_its_gain():
+    assert pulse(FOUR['pitch'], 0.5) == 1700            # front: full share
+    assert pulse(FOUR['pitch_rear'], 0.5) == 1660       # rear: 0.8 of it
+    assert pulse(FOUR['pitch_rear'], 0.0) == 1500
+    assert pulse(FOUR['pitch_rear'], -1.0) == 1180      # bidirectional, still scaled
+    assert pulse(esc(), 0.5) == 1700                    # no gain given: unchanged
+
+
+def test_forward_only_rear_thruster_never_goes_below_its_stop():
+    rear = esc(aux=4, input='pitch', stop_us=1000, span_us=800, bidirectional=False)
+    assert pulse(rear, 0.5) == 1400
+    assert pulse(rear, -0.5) == 1000
+    assert neutral(rear) == 1000 and failsafe(rear) == 1000
+
+
+def test_two_outputs_cannot_share_aux4():
+    outs = {n: dict(c) for n, c in FOUR.items()}
+    outs['yaw']['aux'] = 4
+    with pytest.raises(ValueError, match='share a aux'):
+        validate(outs)

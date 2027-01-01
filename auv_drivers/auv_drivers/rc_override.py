@@ -3,7 +3,7 @@
 Pure functions, no ROS imports, so they unit-test anywhere.
 
 Each RC_CHANNELS_OVERRIDE the driver sends through mavros carries:
-    RC 9..11      pulse width for AUX1..3 (SERVO9..11), in microseconds;
+    RC 9..12      pulse width for AUX1..4 (SERVO9..12), in microseconds;
                   NO_CMD for every AUX output this configuration does not use.
                   ArduSub keeps the last value of an RC override forever, so
                   an AUX left out would replay whatever an earlier session
@@ -17,7 +17,7 @@ The Pixhawk reports what it actually outputs in SERVO_OUTPUT_RAW
 (/mavros/rc/out), index 0 = SERVO1, so AUXn is index 8 + n - 1.
 """
 
-NUM_AUX = 3            # AUX outputs auv_watchdog.lua drives (its NUM_AUX)
+NUM_AUX = 4            # AUX outputs auv_watchdog.lua drives (its NUM_AUX)
 TOGGLE_LO = 1100
 TOGGLE_HI = 1900
 CHAN_NOCHANGE = 65535

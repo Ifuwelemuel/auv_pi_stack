@@ -8,12 +8,16 @@ Outputs (parameter `outputs`, D19, see actuators.py). Each is an ESC or a
 servo that follows one of surge / pitch / yaw, with its own measured
 calibration and its own stage (`*_stage`, default `output`):
     three_thruster (calibration.yaml)   surge, pitch, yaw ESCs on Pixhawk AUX
+    four_thruster  (calibration.yaml)   + pitch_rear on AUX4: a second depth
+                                        thruster at the stern that follows
+                                        the same 'pitch' command as the front
+                                        one, so the two push down together
     torpedo (torpedo.yaml on top)       surge ESC on Pixhawk AUX3
                                         + fin_top, fin_bottom (yaw) and
                                         fin_left, fin_right (pitch) on PCA9685
 
 Output stages (D18, see outputs.py):
-    pixhawk  Pixhawk AUX1-3, crystal-timed PWM. Pulse widths go to the
+    pixhawk  Pixhawk AUX1-4, crystal-timed PWM. Pulse widths go to the
              Pixhawk as RC overrides through mavros, with a toggle channel
              flipped on every message. pixhawk/auv_watchdog.lua passes them to
              the AUX pins only while the toggle keeps flipping, and stops every
@@ -52,10 +56,13 @@ from auv_drivers.outputs import make_output
 # Nominal defaults only. Real values are MEASURED and live in calibration.yaml
 # (and torpedo.yaml for the fins).
 #   channel = PCA9685 channel 0..15 (stage pca9685)
-#   aux     = Pixhawk AUX output 1..3 (stage pixhawk)
-WIRING = {'surge': (2, 3), 'pitch': (1, 2), 'yaw': (0, 1)}   # name: (channel, aux)
+#   aux     = Pixhawk AUX output 1..4 (stage pixhawk)
+WIRING = {'surge': (2, 3), 'pitch': (1, 2), 'yaw': (0, 1),   # name: (channel, aux)
+          'pitch_rear': (3, 4)}
+# Outputs whose name is not itself a command: the command they follow.
+FOLLOWS = {'pitch_rear': 'pitch'}
 KIND_DEFAULTS = {
-    'esc': dict(stop_us=1500, span_us=400, bidirectional=True),
+    'esc': dict(stop_us=1500, span_us=400, bidirectional=True, gain=1.0),
     'servo': dict(center_us=1500, span_us=300, min_us=1100, max_us=1900,
                   failsafe_us=1500),
 }
@@ -127,7 +134,7 @@ class ThrusterDriver(Node):
         cfg = {'kind': kind,
                'stage': self.declare_parameter(f'{n}_stage',
                                                self.get_parameter('output').value).value,
-               'input': self.declare_parameter(f'{n}_input', n).value,
+               'input': self.declare_parameter(f'{n}_input', FOLLOWS.get(n, n)).value,
                'aux': self.declare_parameter(f'{n}_aux', aux).value,
                'channel': self.declare_parameter(f'{n}_channel', chan).value,
                'sign': self.declare_parameter(f'{n}_sign', 1).value}
