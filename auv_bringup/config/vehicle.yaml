@@ -55,6 +55,9 @@ autopilot:
     depth_out_min: -1.0         #bidirectional pitch thruster: nose down (+) and up (-) 
     depth_out_max: 1.0
     depth_rate_alpha: 0.3
+    pitch_limit_rad: 0.17      # max nose angle the depth loop may ask for (0.17 = 10 deg); 0 = off
+    pitch_kp: 1.5              # thrust per rad of nose-angle error
+    pitch_kd: 0.3              # damping on pitch rate
     max_depth_m: 2.0           # pool ceiling; raise deliberately per site
 
 navigator:
