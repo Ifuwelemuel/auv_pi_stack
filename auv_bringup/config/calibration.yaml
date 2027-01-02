@@ -4,7 +4,7 @@
 thruster_driver:
   ros__parameters:
     # Where the pulses go (D18):
-    #   pixhawk  Pixhawk AUX1-3 + pixhawk/auv_watchdog.lua (crystal-timed, and
+    #   pixhawk  Pixhawk AUX1-4 + pixhawk/auv_watchdog.lua (crystal-timed, and
     #            the Pixhawk stops the ESCs itself if the Pi goes quiet)
     #   pca9685  the PCA9685 board (drifts, holds last pulse; fallback only)
     output: pixhawk
@@ -24,7 +24,11 @@ thruster_driver:
     oscillator_hz: 28730000    # PCA9685 board, MEASURED 19 Aug 2026 (D5)
     pwm_freq_hz: 50
 
-    # Per ESC. *_aux = Pixhawk AUX output (1..3), *_channel = PCA9685 channel.
+    # Which outputs are fitted. pitch_rear is the second depth thruster at the
+    # stern (AUX4); take it out of this list to run with three thrusters.
+    outputs: [surge, pitch, yaw, pitch_rear]
+
+    # Per ESC. *_aux = Pixhawk AUX output (1..4), *_channel = PCA9685 channel.
     # *_stop_us MUST equal AUVW_STOPn on the Pixhawk for that AUX output
     # (the driver checks at start-up). The Pixhawk's PWM is crystal-timed, so
     # a T200 Basic ESC stops at its nominal 1500 us; confirm each ESC by ear:
@@ -47,6 +51,24 @@ thruster_driver:
     pitch_span_us: 400
     pitch_sign: 1
     pitch_bidirectional: true
+
+    # Rear depth thruster (generic), AUX4. It follows the SAME command as the
+    # front one (pitch), so a dive command makes both push the hull down.
+    # sign: set it so a dive command (key `i`) makes this thruster push water
+    #       UP, the same as the front one.
+    # gain: 0..1, scales this thruster against the front one. Lower the gain
+    #       of whichever end sinks faster until the hull goes down level.
+    # stop_us MUST equal AUVW_STOP4. Bidirectional ESC: 1500. Forward-only
+    #       ESC: its minimum throttle (about 1000), bidirectional: false,
+    #       span_us about 800.
+    pitch_rear_aux: 4
+    pitch_rear_channel: 3
+    pitch_rear_stop_us: 1500
+    pitch_rear_span_us: 400
+    pitch_rear_sign: 1
+    pitch_rear_bidirectional: true
+    pitch_rear_gain: 1.0
+    pitch_gain: 1.0            # front depth thruster
 
     # Lateral T200 + Basic ESC (bidirectional).
     # sign +1 if a positive command turns the nose LEFT (CCW seen from above).

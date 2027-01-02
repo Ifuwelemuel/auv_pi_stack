@@ -6,12 +6,18 @@ An output is one ESC or one servo, on a Pixhawk AUX pin (stage 'pixhawk')
 or a PCA9685 channel (stage 'pca9685'). Each follows ONE of the three
 normalised commands in ActuatorCommand ('surge', 'pitch', 'yaw', all in
 [-1, 1]), so the rest of the stack does not know whether yaw is a thruster
-or a pair of rudders:
+or a pair of rudders. Several outputs may follow the same command: the rear
+depth thruster follows 'pitch' like the front one, so the pair pushes the
+hull down (or up) together:
 
     three_thruster   surge, pitch, yaw ESCs          Pixhawk AUX3, AUX2, AUX1
+    four_thruster    + pitch_rear ESC <- pitch       Pixhawk AUX4
     torpedo (+ fins) surge ESC                       Pixhawk AUX3
                      top + bottom fins <- yaw        PCA9685 ch0, ch1
                      left + right fins <- pitch      PCA9685 ch2, ch3
+
+An ESC output may have a gain (0 < gain <= 1) that scales its command, so
+two thrusters on one command can be balanced against each other.
 
 Each output has three pulses:
     pulse(cmd)   what it gets for a command
@@ -48,8 +54,8 @@ def pulse(cfg, cmd):
     if cfg['kind'] == 'servo':
         return servo_to_us(cmd, cfg['center_us'], cfg['span_us'], cfg['sign'],
                            cfg['min_us'], cfg['max_us'])
-    return thrust_to_us(cmd, cfg['stop_us'], cfg['span_us'], cfg['sign'],
-                        cfg['bidirectional'])
+    return thrust_to_us(cmd * cfg.get('gain', 1.0), cfg['stop_us'], cfg['span_us'],
+                        cfg['sign'], cfg['bidirectional'])
 
 
 def neutral(cfg):
@@ -66,7 +72,8 @@ def describe(cfg):
                 f"sign={cfg['sign']:+d} limits={cfg['min_us']}..{cfg['max_us']} "
                 f"failsafe={cfg['failsafe_us']}")
     return (f"esc<-{cfg['input']} stop={cfg['stop_us']} span={cfg['span_us']} "
-            f"sign={cfg['sign']:+d} {'bi' if cfg['bidirectional'] else 'FWD-ONLY'}")
+            f"sign={cfg['sign']:+d} gain={cfg.get('gain', 1.0):g} "
+            f"{'bi' if cfg['bidirectional'] else 'FWD-ONLY'}")
 
 
 def validate(outs):
@@ -82,6 +89,8 @@ def validate(outs):
             raise ValueError(f"{n}_input = '{c['input']}': must be one of {AXES}")
         if c['sign'] not in (1, -1):
             raise ValueError(f"{n}_sign = {c['sign']}: must be 1 or -1")
+        if c['kind'] == 'esc' and not 0.0 < c.get('gain', 1.0) <= 1.0:
+            raise ValueError(f"{n}_gain = {c['gain']}: must be above 0 and at most 1")
         if c['kind'] == 'servo':
             if not c['min_us'] <= c['center_us'] <= c['max_us']:
                 raise ValueError(f'{n}: need {n}_min_us <= {n}_center_us <= {n}_max_us')

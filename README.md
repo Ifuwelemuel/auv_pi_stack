@@ -217,7 +217,7 @@ In QGroundControl (Pixhawk USB to the laptop is fine; the Pi uses TELEM2):
 | `SERIAL3_PROTOCOL`, `GPS1_TYPE` | `5`, `1` | Buoy GPS on the GPS port |
 | `BRD_SAFETY_DEFLT` | `0` | Otherwise the safety switch blocks every output |
 | `SCR_ENABLE` | `1` | Lua scripting |
-| `SERVO9_FUNCTION`, `SERVO10_FUNCTION`, `SERVO11_FUNCTION` | `94`, `95`, `96` | Script1-3: AUX1-3 belong to `auv_watchdog.lua` |
+| `SERVO9_FUNCTION`, `SERVO10_FUNCTION`, `SERVO11_FUNCTION`, `SERVO12_FUNCTION` | `94`, `95`, `96`, `97` | Script1-4: AUX1-4 belong to `auv_watchdog.lua` |
 
 ArduSub 4.7 names stream rates `MAVn_` by MAVLink port, not by serial
 port: USB = `MAV1`, TELEM1 = `MAV2`, TELEM2 = `MAV3` while TELEM1 is also
@@ -234,6 +234,7 @@ script creates its own parameters (refresh the list in QGC):
 | `AUVW_STOP1` | `1500` | surge T200 stop, = `surge_stop_us` |
 | `AUVW_STOP2` | `1500` | yaw T200 stop, = `yaw_stop_us` |
 | `AUVW_STOP3` | `1500` | pitch ESC stop, = `pitch_stop_us` |
+| `AUVW_STOP4` | `1500` | rear depth ESC stop, = `pitch_rear_stop_us` (1000 for a forward-only ESC) |
 | `AUVW_TMO_MS` | `300` | Pi silence before the Pixhawk stops the ESCs |
 | `AUVW_TOG_RC` | `16` | = `toggle_rc` |
 | `AUVW_ENABLE` | `1` | `0` = ignore the Pi and hold every ESC at stop |
@@ -244,7 +245,7 @@ refuses to run if they are not the `*_stop_us` in `calibration.yaml`. The
 script reports on the mavros console as `FCU: AUVW: ...`.
 
 Off-board test of the script (any machine with Lua 5.3):
-`lua5.3 pixhawk/test_auv_watchdog.lua` → `34/34 checks passed`.
+`lua5.3 pixhawk/test_auv_watchdog.lua` → `51/51 checks passed`.
 
 ## Build
 

@@ -138,7 +138,7 @@ OVERRIDE_QOS = QoSProfile(depth=1, reliability=QoSReliabilityPolicy.RELIABLE,
 
 
 class PixhawkOutput:
-    """Pixhawk AUX1-3 via RC overrides and pixhawk/auv_watchdog.lua.
+    """Pixhawk AUX1-4 via RC overrides and pixhawk/auv_watchdog.lua.
 
     Sends nothing until start_streaming(): during the start-up check the Pi
     must be silent, so /mavros/rc/out shows the Pixhawk's own failsafe stops.
